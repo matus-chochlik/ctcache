@@ -1290,6 +1290,38 @@ def _line_marker_files(preprocessed: bytes) -> List[str]:
     return [name for name in files if os.path.isfile(name)]
 
 # ------------------------------------------------------------------------------
+def _expand_response_files(args: List[str]) -> List[str]:
+    """Compiler arguments with @file response files expanded."""
+    expanded = []
+    for arg in args:
+        if arg.startswith("@") and os.path.isfile(arg[1:]):
+            with open(arg[1:], "r", encoding="utf-8", errors="replace") as response:
+                expanded += _expand_response_files(split_command(response.read()))
+        else:
+            expanded.append(arg)
+    return expanded
+
+# ------------------------------------------------------------------------------
+def _module_files(args: List[str]) -> Optional[List[str]]:
+    """Clang module files named by the compiler arguments, or None if they cannot be known."""
+    files = []
+    for arg in _expand_response_files(args):
+        if arg.startswith("-fmodule-file="):
+            path = arg[len("-fmodule-file="):]
+            if not os.path.isfile(path):
+                path = path.partition("=")[2]
+            if not os.path.isfile(path):
+                return None
+            files.append(path)
+        elif arg.startswith("-fprebuilt-module-path="):
+            directory = arg[len("-fprebuilt-module-path="):]
+            if os.path.isdir(directory):
+                files += [os.path.join(directory, name) for name in sorted(os.listdir(directory)) if name.endswith(".pcm")]
+        elif arg == "-fprebuilt-implicit-modules":
+            return None
+    return files
+
+# ------------------------------------------------------------------------------
 def hash_inputs(log, opts):
     ct_args = opts.clang_tidy_args()
     co_args = opts.compiler_args()
@@ -1339,6 +1371,14 @@ def hash_inputs(log, opts):
             if stderr:
                 log.error(f"Error executing compile command: #{co_args}.\n#{stderr}")
                 return None
+
+        module_files = _module_files(co_args[1:])
+        if module_files is None:
+            log.debug("Skip caching because the module files cannot be determined")
+            return None
+        for module_file in module_files:
+            with open(module_file, "rb") as module:
+                result.update(module.read())
 
         if opts.hash_included_files():
             for included_file in _line_marker_files(stdout):
