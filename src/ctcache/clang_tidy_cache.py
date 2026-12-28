@@ -1450,6 +1450,11 @@ def hash_inputs(log, opts):
 
     ct_args = list(_omit_after(ct_args, ["-export-fixes"]))
 
+    # Dependency file names don't affect the findings. Check for -MF because
+    # clang-cl doesn't have it, and its -MT is another option without a value.
+    if "-MF" in co_args:
+        co_args = list(_omit_after(co_args, ["-MF", "-MT", "-MQ"]))
+
     for chunk in sorted(set(opts.adjust_chunk(arg) for arg in ct_args[1:])):
         if not opts.exclude_hash(chunk):
             result.update(chunk)
