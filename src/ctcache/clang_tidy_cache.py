@@ -253,6 +253,19 @@ class ClangTidyCacheOpts:
         return self._original_args
 
     # --------------------------------------------------------------------------
+    def clang_tidy_command(self) -> List[str]:
+        "The command to run on a cache miss."
+        prefix = os.getenv("CTCACHE_PREFIX")
+        # Not for fixes, as these write files
+        if prefix and not self._writes_fixes():
+            return [prefix] + self._original_args
+        return self._original_args
+
+    # --------------------------------------------------------------------------
+    def _writes_fixes(self) -> bool:
+        return any(re.match("--?(fix|export-fixes)", arg) for arg in self._clang_tidy_args[1:])
+
+    # --------------------------------------------------------------------------
     def clang_tidy_args(self) -> List[str]:
         return self._clang_tidy_args
 
@@ -1616,7 +1629,7 @@ def run_clang_tidy_cached(log, opts):
     log.debug(f"Calling real clang-tidy.")
 
     proc = subprocess.Popen(
-        opts.original_args(),
+        opts.clang_tidy_command(),
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE
     )

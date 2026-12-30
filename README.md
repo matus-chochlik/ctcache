@@ -113,6 +113,7 @@ variables:
 |-----------------------------------|:----:|:----:|------------------------------------------------------------------|
 | `CTCACHE_AUTH_KEY`                |  ✓   |      | this key is passed to ctcache server when modifying cache        |
 | `CTCACHE_CLANG_TIDY`              |  ✓   |      | path to the `clang-tidy` executable                              |
+| `CTCACHE_PREFIX`                  |  ✓   |      | program to run `clang-tidy` with, e.g. to measure the time; not for fixes |
 | `CTCACHE_DISABLE`                 |  ✓   |      | disables cache, always runs `clang-tidy`                         |
 | `CTCACHE_SKIP`                    |  ✓   |      | disables analysis altogether, returns OK                         |
 | `CTCACHE_STRIP`                   |  ✓   |      | list of strings stripped from inputs                             |
